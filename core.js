@@ -5,7 +5,7 @@ export const stores = [
   {id:'pyaterochka',name:'Пятёрочка',logo:'5',url:'https://5ka.ru/'}
 ];
 export const money = n => new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);
-export const number = n => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n);
+export const number = n => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:3}).format(n);
 export const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
 export const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2);
 export const normalize = name => name.toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9%.,]/g,' ').replace(/\s+/g,' ').trim();
