@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153e35">
+  <meta name="description" content="Проверьте, перекрывает ли кешбэк Т-Банка разницу в ценах доставки. Сравнение корзин Самоката, Магнита, Перекрёстка и Пятёрочки по скриншотам.">
+  <title>Корзина — проверь свою выгоду</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./tesseract.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<svg class="svg-library" aria-hidden="true"><defs>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4Z"/><path d="m8 11 3 3 5-6"/></symbol>
+</defs></svg>
+<aside class="rail" aria-label="Разделы">
+  <a class="brand-symbol" href="#" aria-label="Корзина, главная"><svg class="icon"><use href="#i-bag"/></svg></a>
+  <a class="rail-link selected" href="#compare" aria-label="Сравнение корзины"><svg class="icon"><use href="#i-grid"/></svg></a>
+  <button class="rail-link" data-action="history" aria-label="История сравнений"><svg class="icon"><use href="#i-clock"/></svg></button>
+  <button class="rail-link" data-action="help" aria-label="Как работает сравнение"><svg class="icon"><use href="#i-info"/></svg></button>
+  <div class="rail-bottom"><span class="monogram">К</span></div>
+</aside>
+<div class="workspace">
+  <header class="topbar">
+    <a class="wordmark" href="#">корзина<span class="wordmark-dot">.</span></a>
+    <div class="header-divider"></div><span class="tagline">Кешбэк под проверкой</span>
+    <div class="topbar-right"><button class="location" data-action="context"><svg class="icon"><use href="#i-pin"/></svg><span id="locationLabel">Москва</span><span class="chevron"></span></button><span class="private-label"><svg class="icon"><use href="#i-shield"/></svg>Лично для вас</span></div>
+  </header>
+  <main id="compare">
+    <div class="eyebrow">ВАША КОРЗИНА. РЕАЛЬНАЯ ВЫГОДА.</div>
+    <section class="intro"><div><h1>А кешбэк <span>окупается?</span></h1><p>Одна корзина — два способа заказать.<br>Проверьте, где продукты действительно дешевле.</p></div><button class="button primary" data-action="start"><svg class="icon"><use href="#i-upload"/></svg>Загрузить свою корзину</button></section>
+    <div class="store-strip"><span class="store-strip-label">Сравниваем доставку из</span><div id="storeTabs" class="store-tabs" role="tablist" aria-label="Магазин"></div></div>
+    <div id="modeNotice" class="notice"></div>
+    <section id="stats" class="stats" aria-label="Сравнение в цифрах"></section>
+    <div class="dashboard">
+      <section class="basket-panel panel">
+        <div class="panel-heading"><div><h2>Ваша корзина <span id="itemCount" class="count">6</span></h2><p id="basketSubtitle">Одинаковые товары и количество</p></div><button class="button subtle small" data-action="import"><svg class="icon"><use href="#i-upload"/></svg>Добавить скриншот</button></div>
+        <div class="basket-toolbar"><div class="search-wrap"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input id="search" type="search" aria-label="Найти товар в корзине" placeholder="Найти товар в корзине"></div><button class="icon-button" data-action="export" aria-label="Скачать сравнение CSV" title="Скачать CSV"><svg class="icon"><use href="#i-download"/></svg></button><button class="button subtle small" data-action="add"><svg class="icon"><use href="#i-plus"/></svg>Товар</button></div>
+        <div class="table-scroll"><table class="basket-table"><thead><tr><th>Товар</th><th>Кол-во</th><th><span class="bank-square">Т</span> Т-Банк</th><th id="directHeading">В магазине</th><th>Разница</th><th><span class="sr-only">Удалить</span></th></tr></thead><tbody id="basketRows"></tbody><tfoot id="basketFoot"></tfoot></table></div>
+        <div class="basket-bottom"><span><svg class="icon"><use href="#i-info"/></svg>Цена за упаковку. Разница — за всё количество.</span><button class="text-button" data-action="edit">Редактировать цены</button></div>
+        <div id="verification" class="verification"></div>
+      </section>
+      <aside class="summary-column"><section class="result-card" id="resultCard" aria-live="polite"></section><section class="panel calculation"><div class="panel-heading"><h2>Как считаем</h2><button class="icon-button" data-action="fees" aria-label="Настроить доставку и кешбэк"><svg class="icon"><use href="#i-sliders"/></svg></button></div><div id="calculationRows"></div><button class="button full subtle" data-action="fees">Доставка, скидки и кешбэк</button></section></aside>
+    </div>
+    <section class="how-strip"><div class="how-intro"><span class="little-bag"><svg class="icon"><use href="#i-bag"/></svg></span><div><h3>От скриншота до ответа</h3><p>Без подключения банковского аккаунта</p></div></div><div class="how-step"><span class="step-dot">1</span><p>Загрузите корзину<br><strong>из Т-Банка</strong></p></div><div class="how-step"><span class="step-dot">2</span><p>Добавьте те же товары<br><strong>из приложения магазина</strong></p></div><div class="how-step"><span class="step-dot">3</span><p>Проверьте распознавание<br><strong>и узнайте выгоду</strong></p></div></section>
+    <section class="sources-line"><svg class="icon"><use href="#i-info"/></svg><p>Сравниваем именно доставку, а не цены на полке. Автозагрузка цен из аккаунтов пока не подключена. <button class="text-button" data-action="help">О данных и расчёте</button></p></section>
+  </main>
+  <footer><span>корзина<span class="wordmark-dot">.</span> <span class="footer-caption">У покупок должна быть логика.</span></span><span id="saveStatus">Данные хранятся в вашем браузере</span><button class="text-button" data-action="history">История сравнений</button></footer>
+</div>
+<dialog id="modal"><div class="modal-top"><h2 id="modalTitle"></h2><button class="icon-button" data-action="close" aria-label="Закрыть окно"><svg class="icon"><use href="#i-close"/></svg></button></div><div id="modalBody"></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
