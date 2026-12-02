@@ -9,6 +9,7 @@ from urllib.parse import urlparse, urljoin, parse_qs
 from samokat_client import SamokatClient, ConnectionError as SamokatError
 from provider_feed import ProviderFeed, FeedError
 from open_sources import OpenSources, SourceError, read_tracker
+from retailer_catalogs import RetailerCatalogs
 import mimetypes
 import gzip
 import json
@@ -31,9 +32,11 @@ MAX_BYTES = 8 * 1024 * 1024
 SAMOKAT = SamokatClient()
 FEED = ProviderFeed()
 OPEN_SOURCES = OpenSources()
+RETAILER_CATALOGS = RetailerCatalogs()
 STATIC_FILES = {'index.html','styles.css','app.js','core.js','receipt.js','catalog.js','catalog-ui.js','favicon.svg',
                 'tesseract.min.js','worker.min.js','rus.traineddata.gz','eng.traineddata.gz','shopoclick-example.json'}
 STATIC_FILES.update({'open-sources.json','open-sources-ui.js','collector-imports.js','open-prices.js'})
+STATIC_FILES.update({'retailer-catalogs-ui.js','retailer-catalogs-snapshot.json'})
 STATIC_FILES.update(p.name for p in ROOT.glob('tesseract-core*') if p.suffix in ('.js','.wasm'))
 
 def now():
@@ -220,6 +223,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_request():
             self.send_json(403, {'error': 'Разрешён только локальный доступ.'}); return
         path = urlparse(self.path).path
+        if path == '/api/retailer-catalogs/status':
+            self.send_json(200, RETAILER_CATALOGS.status()); return
+        if path == '/api/retailer-catalogs/data':
+            store = parse_qs(urlparse(self.path).query).get('store', [''])[0]
+            result = RETAILER_CATALOGS.result(store)
+            self.send_json(200 if result else 404, result or {'error': 'Каталог этого магазина не получен.'}); return
         if path == '/api/open-sources/status':
             self.send_json(200, OPEN_SOURCES.list()); return
         if path == '/api/feed/status':
@@ -263,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.local_request() or self.headers.get('X-Korzina-Local') != '1':
             self.send_json(403, {'error': 'Запрос должен исходить из локальной панели.'}); return
+        if self.path == '/api/retailer-catalogs/refresh':
+            self.send_json(202, RETAILER_CATALOGS.start()); return
         if self.path.startswith('/api/open-sources/'):
             try:
                 if self.path == '/api/open-sources/check':
