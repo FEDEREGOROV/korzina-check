@@ -1,0 +1,65 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Корзина · Проверка источников</title>
+<style>
+:root{font:16px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#203e31;background:#f3f6f5}*{box-sizing:border-box}body{max-width:1120px;padding:35px 22px;margin:auto}h1{font-size:38px;letter-spacing:-1.5px;margin:12px 0}h2{font-size:20px;margin:0}p{line-height:1.6;color:#62766b}button,a{font:inherit}button{cursor:pointer;padding:13px 19px;border:1px solid #d5e0d9;background:#fff;border-radius:10px;color:#244a37;font-weight:600}button.primary{background:#153e35;color:white;border-color:#153e35}button:disabled{opacity:.5;cursor:wait}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:25px 0}.notice{padding:18px 22px;background:#e8f0e2;border-radius:12px;line-height:1.6;font-size:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:white;border:1px solid #dfe7e2;border-radius:14px;padding:22px;min-width:0}.head{display:flex;gap:10px;justify-content:space-between;align-items:center}.badge{background:#f0f3f1;padding:6px 9px;border-radius:7px;font-size:13px;color:#657b6a}.badge.partial{background:#fff1d7;color:#89612b}.badge.blocked,.badge.error{background:#fbece7;color:#a35b46}.check{padding:12px 0;border-bottom:1px solid #eef2ef;font-size:14px}.check a{color:#426d53;overflow-wrap:anywhere}.code{font-weight:650;margin-left:10px}.muted{font-size:13px;color:#8a998f}.count{font-size:28px;font-weight:600;margin:17px 0 6px}.count small{font-size:14px;font-weight:400}.empty{padding:20px 0;color:#829187}.status{margin:18px 0;font-size:14px;line-height:1.6}.history{margin:18px 0;display:grid;gap:9px}.history>div{background:white;padding:13px 17px;border-radius:9px;font-size:14px;display:flex;justify-content:space-between;gap:12px}summary{cursor:pointer;margin-top:16px;font-size:14px}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:14px}td{padding:9px 5px;border-bottom:1px solid #eef2ef}td:last-child{white-space:nowrap}a{color:#416c55}footer{margin-top:30px;font-size:14px;line-height:1.7;color:#829187}.error-text{color:#a05b44}label{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;margin:20px 0}input{accent-color:#153e35;margin-top:4px}@media(max-width:700px){.grid{grid-template-columns:1fr}h1{font-size:30px}.head{align-items:flex-start}.actions>button{flex:1}.history>div{flex-direction:column}}
+</style>
+<body><a href="https://federegorov.github.io/korzina-check/" target="_blank" rel="noopener">корзина.</a><h1>Проверим доступ к ценам</h1><p>Отключите VPN, затем запустите проверку. Панель работает на этом Mac и не требует связи с чатом.</p>
+<div class="notice"><strong>Это проверка подключения.</strong> Полные каталоги доставки ещё не подключены. HTTP 200 означает доступный ответ, а не готовый каталог. Найденные фрагменты витрин не используются для сравнения, пока не подтверждены магазин и адрес доставки.</div>
+<label><input id="vpnOff" type="checkbox">Я выключил VPN перед этой проверкой. Метка нужна, чтобы сравнить результаты; панель сама не меняет VPN.</label>
+<div class="actions"><button class="primary" id="check">Проверить доступ</button><button id="refresh">Обновить доступные цены</button><button id="download" disabled>Скачать отчёт</button></div>
+<div id="status" class="status" role="status">Проверка ещё не запускалась. Кнопки отправят запросы к четырём магазинам с вашего Mac.</div><div class="grid" id="cards"></div>
+<section class="card" id="samokat-connection" style="margin-top:24px">
+<div class="head"><h2>Подключение Самоката</h2><span class="badge" id="samokat-badge">Проверяем…</span></div>
+<p>Подготовлен клиент официального API. Проверка 2 декабря: сервер Самоката отклонил приложение «Корзина» до входа — агент неизвестен или описание некорректно. Причину нужно уточнить у разработчиков Самоката: <a href="mailto:mcp@samokat.ru">mcp@samokat.ru</a>. Цены через API пока не получены.</p>
+<p>После допуска приложения будет запрошен только просмотр товаров, адресов и доступных способов оплаты. Изменять корзину и оформлять заказы сервис не сможет.</p>
+<div class="actions"><button class="primary" id="samokat-connect">Проверить подключение Самоката</button><button id="samokat-disconnect" hidden>Отключить</button></div>
+<div id="samokat-status" role="status" class="status"></div>
+<p class="muted">Вход и код из SMS вводятся на сайте Самоката. Ключи доступа хранятся только в памяти локального сервера и исчезнут при его остановке. Подключение аккаунта — первый шаг; каталог будет отмечен загруженным только после получения товаров.</p>
+</section>
+<h2 style="margin-top:28px">Сравнение запусков</h2><div class="history" id="history"></div>
+<footer>Проверка обращается к публичным страницам магазинов. После отдельного подключения Самоката используется его официальный API с правом чтения. Cookies магазинов не считываются. Отчёт хранится в браузере этой панели; скачать его можно кнопкой выше. Закрытие чата не останавливает панель, пока работает локальный сервер.</footer>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const names={pyaterochka:'Пятёрочка',magnit:'Магнит',perekrestok:'Перекрёсток',samokat:'Самокат'},labels={blocked:'Доступ ограничен',partial:'Фрагмент витрины',needs_connection:'Нужно подключение',error:'Ошибка'};
+let last=null,running=false,history=[];try{history=JSON.parse(localStorage.getItem('korzina.sourceChecks')||'[]').slice(0,8);}catch{}
+const time=s=>new Date(s).toLocaleString('ru-RU');
+function render(job){
+ const byId=Object.fromEntries((job?.sources||[]).map(s=>[s.id,s]));
+ $('#cards').innerHTML=Object.entries(names).map(([id,name])=>{const s=byId[id];return `<section class="card"><div class="head"><h2>${name}</h2><span class="badge ${s?.state||''}">${s?labels[s.state]||s.state:running?'Проверяем…':'Не проверено'}</span></div>${s?`${s.checks.map(c=>`<div class="check"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(new URL(c.url).hostname+new URL(c.url).pathname)}</a><span class="code">${c.status?'HTTP '+c.status:'Нет ответа'}</span><p style="margin:8px 0 0">${esc(c.message)}</p><span class="muted">${esc(time(c.checkedAt))}</span></div>`).join('')}<div class="count">${s.count} <small>товаров найдено</small></div><p style="font-size:14px">${esc(s.note)}</p>${(s.contexts||[]).length?`<p class="error-text" style="font-size:14px">Магазин в ответе: ${esc(s.contexts.join('; '))}</p>`:''}${s.count?`<details><summary>Посмотреть найденные цены</summary><table>${s.products.slice(0,200).map(p=>`<tr><td><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.name)}</a></td><td>${p.price.toLocaleString('ru-RU')} ₽</td></tr>`).join('')}</table></details>`:''}`:'<p class="empty">Данных пока нет.</p>'}</section>`;}).join('');
+}
+function renderHistory(){ $('#history').innerHTML=history.length?history.map(h=>`<div><span>${esc(time(h.startedAt))} · ${h.vpnOff?'VPN выключен — отмечено вами':'состояние VPN не отмечено'}</span><span>${h.sources.map(s=>esc(s.name)+': '+s.checks.map(c=>c.status||'ошибка').join('/')).join(' · ')}</span></div>`).join(''):'<p class="muted">Здесь появятся результаты с VPN и без него.</p>'; }
+function controls(){ $('#check').disabled=$('#refresh').disabled=running;$('#download').disabled=!last||running;}
+async function run(mode){
+ if(running)return;running=true;controls();render(null);$('#status').className='status';$('#status').textContent='Отправляем запросы. Обычно это занимает до 40 секунд…';
+ const vpnOff=$('#vpnOff').checked;
+ try{
+  const response=await fetch('/api/'+mode,{method:'POST',headers:{'X-Korzina-Local':'1'}});const start=await response.json();if(!response.ok)throw Error(start.error||'Не удалось запустить проверку.');
+  let job;
+  do{await new Promise(r=>setTimeout(r,1200));const res=await fetch('/api/jobs/'+start.id,{cache:'no-store'});if(!res.ok)throw Error('Сервер не вернул результат.');job=await res.json();render(job);}while(job.status==='running');
+  last={...job,vpnOff};history.unshift(last);history=history.slice(0,8);try{localStorage.setItem('korzina.sourceChecks',JSON.stringify(history));}catch{}
+  $('#status').textContent=`Проверка завершена: ${time(job.finishedAt||job.startedAt)}. Маршрут: ${job.network.interface||'не определён'}. `+(job.network.interface?.startsWith('utun')?'Обнаружен туннельный интерфейс; это не доказывает, какой VPN включён.':'')+' Полных адресных каталогов загружено: 0. Фрагменты витрин, если найдены, показаны отдельно.';renderHistory();
+ }catch(e){$('#status').className='status error-text';$('#status').textContent=e.message+' Если локальный сервер остановлен, запустите «Запустить проверку.command» в папке проекта.';}
+ finally{running=false;controls();}
+}
+$('#check').onclick=()=>run('check');$('#refresh').onclick=()=>run('refresh');
+$('#download').onclick=()=>{const blob=new Blob([JSON.stringify(last,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='korzina-source-check.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+last=history[0]||null;render(last);renderHistory();controls();if(last)$('#status').textContent='Показан сохранённый отчёт от '+time(last.finishedAt||last.startedAt)+'. Для новой проверки нажмите кнопку выше.';
+async function samokatStatus(){
+ try{const res=await fetch('/api/samokat/status',{cache:'no-store'});if(!res.ok)throw Error('Не удалось проверить подключение.');const s=await res.json();
+ $('#samokat-badge').textContent=s.connected?'Аккаунт подключён':'Не подключён';
+ $('#samokat-connect').hidden=s.connected;$('#samokat-disconnect').hidden=!s.connected;
+ $('#samokat-status').textContent=s.error||(s.connected?(s.toolsReady?'Вход выполнен. API подтвердил доступные операции чтения: '+s.toolNames.length+'. Цены ещё не загружены: следующим шагом нужно выбрать адрес и получить витрину.':'Вход выполнен. Получение описания каталога ещё не завершено.'):'Аккаунт не подключён. Кнопка сначала проверит, принимает ли Самокат наше приложение.');
+ }catch(e){$('#samokat-status').textContent=e.message;}
+}
+$('#samokat-connect').onclick=async()=>{
+ const b=$('#samokat-connect');b.disabled=true;$('#samokat-status').textContent='Проверяем официальный сервер авторизации…';
+ try{const res=await fetch('/api/samokat/connect',{method:'POST',headers:{'X-Korzina-Local':'1'}});const data=await res.json();if(!res.ok)throw Error(data.error||'Подключение недоступно.');
+ const target=new URL(data.url);if(target.origin!=='https://auth.samokat.ru'||target.pathname!=='/oauth2/authorize')throw Error('Неожиданный адрес входа.');location.assign(target.href);
+ }catch(e){$('#samokat-status').textContent=e.message;b.disabled=false;}
+};
+$('#samokat-disconnect').onclick=async()=>{
+ $('#samokat-disconnect').disabled=true;
+ try{const res=await fetch('/api/samokat/disconnect',{method:'POST',headers:{'X-Korzina-Local':'1'}});if(!res.ok)throw Error('Не удалось отключить аккаунт.');const data=await res.json();await samokatStatus();if(!data.revoked)$('#samokat-status').textContent='Локальный доступ удалён. Сервер Самоката не подтвердил отзыв: проверьте доступы в аккаунте Самоката.';
+ }catch(e){$('#samokat-status').textContent=e.message;}finally{$('#samokat-disconnect').disabled=false;}
+};
+samokatStatus();
+</script></body></html>
