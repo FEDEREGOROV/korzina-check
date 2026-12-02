@@ -1,5 +1,5 @@
-import {readCatalog,catalogIssue,priceIssue,exactCandidates,applyCatalogPrices,safeLink} from './catalog.js?v=1.2.0';
-import {escapeHTML as esc,money,stores,normalize} from './core.js?v=1.2.0';
+import {readCatalog,catalogIssue,priceIssue,exactCandidates,applyCatalogPrices,safeLink} from './catalog.js?v=1.3.0';
+import {escapeHTML as esc,money,stores,normalize} from './core.js?v=1.3.0';
 const $=s=>document.querySelector(s);
 const local=location.origin==='http://127.0.0.1:4318';
 const requestText=`Здравствуйте! Нужен тестовый доступ к данным для сервиса сравнения корзины Т-Банка с ценами собственной доставки магазинов.
@@ -10,13 +10,13 @@ const requestText=`Здравствуйте! Нужен тестовый дос�
 Сайт проекта: https://federegorov.github.io/korzina-check/`;
 
 export function createCatalogUI(api) {
- let catalog=null,remote=false,busy=false,fetchTime=null;
+ let catalog=null,remote=false,busy=false,fetchTime=null,externalRefresh=null;
  async function post(path,payload){const res=await fetch('/api/feed/'+path,{method:'POST',headers:{'X-Korzina-Local':'1','Content-Type':'application/json'},body:payload?JSON.stringify(payload):undefined});const data=await res.json();if(!res.ok)throw Error(data.error||'Поставщик не ответил.');return data;}
  function accept(result){const parsed=readCatalog(result.data,{example:result.example});catalog=parsed;fetchTime=result.fetchedAt;}
  function invalidate(){for(const b of api.baskets()){for(const r of b.rows)if(r.catalogSource){r.direct=null;delete r.catalogSource;}b.verified=false;}}
  async function refresh(){
-   if(!local||!remote)throw Error('Для обновления нужна выданная поставщиком ссылка в локальной версии сайта.');
-   try{accept(await post('refresh'));invalidate();api.changed();}
+   if(!externalRefresh&&(!local||!remote))throw Error('Для обновления нужна выданная поставщиком ссылка в локальной версии сайта.');
+   try{accept(externalRefresh?await externalRefresh():await post('refresh'));invalidate();api.changed();}
    catch(error){invalidate();catalog=null;api.changed();throw error;}
  }
  function summary(){
@@ -28,18 +28,20 @@ export function createCatalogUI(api) {
  async function show(){
    if(local&&!catalog){try{const status=await fetch('/api/feed/status',{cache:'no-store'}).then(r=>r.json());remote=status.configured;if(remote){const r=await fetch('/api/feed/data',{cache:'no-store'});if(r.ok)accept(await r.json());}}catch{}}
    api.open('Каталог и цены поставщика',`<div class="catalog-ui"><p class="modal-copy">Получайте цены из выгрузки поставщика. После загрузки скриншотов настроенный источник обновляется перед распознаванием; товары сопоставляются на отдельном экране.</p>${summary()}
-   <div class="catalog-actions"><button class="button primary" id="catalog-match" ${!catalog?'disabled':''}>Сопоставить с корзиной</button><button class="button subtle" id="catalog-refresh" ${!remote?'disabled':''}>Обновить каталог</button><button class="text-button" id="catalog-clear">Отключить источник</button></div>
+   <div class="catalog-actions"><button class="button primary" id="catalog-match" ${!catalog?'disabled':''}>Сопоставить с корзиной</button><button class="button subtle" id="catalog-refresh" ${!remote&&!externalRefresh?'disabled':''}>Обновить каталог</button><button class="text-button" id="catalog-clear">Отключить источник</button><button class="button subtle" data-action="open-sources">Все открытые источники</button></div>
+   ${catalog?'<details><summary>Посмотреть товары и цены</summary><label class="field">Поиск по загруженным ценам<input id="catalog-browse-search" type="search" placeholder="Название товара или магазина"></label><div id="catalog-browse"></div></details>':''}
    ${local?`<details><summary>Подключить выданную ссылку</summary><form id="catalog-connect"><label class="field">Поставщик<select id="feed-provider"><option value="shopoclick">Шопоклик</option><option value="parseapp">ParseApp</option><option value="webparsing">Вебпарсинг</option></select></label><label class="field">HTTPS-ссылка на JSON или JSON.gz<input id="feed-url" type="password" autocomplete="off" required placeholder="Ссылка, выданная поставщиком"></label><label class="field">Bearer-токен, если указан в документации<input id="feed-token" type="password" autocomplete="off" placeholder="Необязательно"></label><p class="inline-note">Ссылка и токен остаются в памяти локального сервера до его остановки. Адрес API и формат нужно получить у поставщика. Другие схемы авторизации подключаются по его документации.</p><button class="button primary" type="submit">Загрузить и подключить</button></form></details>`:`<div class="review-note">Для автоматической загрузки запустите «Запустить проверку.command» из папки проекта и <a href="http://127.0.0.1:4318/index.html" target="_blank" rel="noopener">откройте локальную версию</a>. GitHub Pages позволяет загрузить файл, а ключ поставщика вводится в локальной версии.</div>`}
    <label class="field">Или загрузите полученный файл JSON / JSON.gz<input id="catalog-file" type="file" accept=".json,.gz,application/json,application/gzip"></label>
    <button class="button subtle" id="catalog-example">Посмотреть пример Шопоклика</button><div id="catalog-status" role="status" class="catalog-status"></div>
    <details><summary>Получить тестовые данные у поставщика</summary><p>Сначала запросите пример для своего адреса. Доступ и стоимость поставщик согласует отдельно.</p><p><a href="https://parseapp.info/ru/apps/" target="_blank" rel="noopener">ParseApp</a> · <a href="https://webparsing.ru/sources/pyaterochka" target="_blank" rel="noopener">Вебпарсинг</a> · <a href="https://shopoclick.ru/dannye" target="_blank" rel="noopener">Шопоклик</a></p><label class="field">Готовый текст запроса<textarea readonly rows="10">${esc(requestText)}</textarea></label><p class="inline-note">Запрос не отправляется автоматически. Пароли магазинов и банков передавать не нужно.</p></details></div>`);
-   const run=async fn=>{if(busy)return;busy=true;const status=$('#catalog-status');status.textContent='Загружаем данные…';document.querySelectorAll('.catalog-ui button').forEach(b=>b.disabled=true);try{await fn();busy=false;await show();}catch(e){if(status.isConnected)status.textContent=e.message;busy=false;document.querySelectorAll('.catalog-ui button').forEach(b=>b.disabled=false);if(!catalog)$('#catalog-match').disabled=true;if(!remote)$('#catalog-refresh').disabled=true;}};
-   $('#catalog-connect')?.addEventListener('submit',e=>{e.preventDefault();const p={provider:$('#feed-provider').value,url:$('#feed-url').value.trim(),token:$('#feed-token').value.trim()};run(async()=>{const result=await post('configure',p);try{accept(result);}catch(error){await post('clear');remote=false;throw error;}remote=true;invalidate();api.changed();});});
-   $('#catalog-file').onchange=e=>{const file=e.target.files[0];if(!file)return;run(async()=>{if(file.size>64*1024*1024)throw Error('Максимальный размер файла — 64 МБ.');let stream=file.stream();if(file.name.endsWith('.gz')){if(!window.DecompressionStream)throw Error('Распакуйте JSON.gz перед загрузкой.');stream=stream.pipeThrough(new DecompressionStream('gzip'));}const reader=stream.getReader(),chunks=[];let total=0;try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>64*1024*1024)throw Error('Распакованный файл больше 64 МБ.');chunks.push(value);}}finally{await reader.cancel();}const parsed=readCatalog(JSON.parse(await new Blob(chunks).text()));if(local&&remote)await post('clear');remote=false;catalog=parsed;fetchTime=new Date().toISOString();invalidate();api.changed();});};
-   $('#catalog-example').onclick=()=>run(async()=>{const res=await fetch('./shopoclick-example.json',{cache:'no-store'});if(!res.ok)throw Error('Пример недоступен.');const parsed=readCatalog(await res.json(),{example:true});if(local&&remote)await post('clear');catalog=parsed;remote=false;fetchTime=new Date().toISOString();invalidate();api.changed();});
+   const run=async fn=>{if(busy)return;busy=true;const status=$('#catalog-status');status.textContent='Загружаем данные…';document.querySelectorAll('.catalog-ui button').forEach(b=>b.disabled=true);try{await fn();busy=false;await show();}catch(e){if(status.isConnected)status.textContent=e.message;busy=false;document.querySelectorAll('.catalog-ui button').forEach(b=>b.disabled=false);if(!catalog)$('#catalog-match').disabled=true;if(!remote&&!externalRefresh)$('#catalog-refresh').disabled=true;}};
+   $('#catalog-connect')?.addEventListener('submit',e=>{e.preventDefault();const p={provider:$('#feed-provider').value,url:$('#feed-url').value.trim(),token:$('#feed-token').value.trim()};run(async()=>{const result=await post('configure',p);try{accept(result);}catch(error){await post('clear');remote=false;throw error;}remote=true;externalRefresh=null;invalidate();api.changed();});});
+   $('#catalog-file').onchange=e=>{const file=e.target.files[0];if(!file)return;run(async()=>{if(file.size>64*1024*1024)throw Error('Максимальный размер файла — 64 МБ.');let stream=file.stream();if(file.name.endsWith('.gz')){if(!window.DecompressionStream)throw Error('Распакуйте JSON.gz перед загрузкой.');stream=stream.pipeThrough(new DecompressionStream('gzip'));}const reader=stream.getReader(),chunks=[];let total=0;try{for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>64*1024*1024)throw Error('Распакованный файл больше 64 МБ.');chunks.push(value);}}finally{await reader.cancel();}const parsed=readCatalog(JSON.parse(await new Blob(chunks).text()));if(local&&remote)await post('clear');remote=false;externalRefresh=null;catalog=parsed;fetchTime=new Date().toISOString();invalidate();api.changed();});};
+   $('#catalog-example').onclick=()=>run(async()=>{const res=await fetch('./shopoclick-example.json',{cache:'no-store'});if(!res.ok)throw Error('Пример недоступен.');const parsed=readCatalog(await res.json(),{example:true});if(local&&remote)await post('clear');catalog=parsed;remote=false;externalRefresh=null;fetchTime=new Date().toISOString();invalidate();api.changed();});
    $('#catalog-refresh').onclick=()=>run(refresh);
-   $('#catalog-clear').onclick=()=>run(async()=>{if(local)await post('clear');catalog=null;remote=false;fetchTime=null;invalidate();api.changed();});
+   $('#catalog-clear').onclick=()=>run(async()=>{if(local)await post('clear');catalog=null;remote=false;externalRefresh=null;fetchTime=null;invalidate();api.changed();});
    $('#catalog-match').onclick=match;
+   if(catalog){const draw=()=>{const q=normalize($('#catalog-browse-search').value),visible=catalog.items.filter(p=>normalize(p.name+' '+(p.locationName||'')+' '+(stores.find(s=>s.id===p.store)?.name||'')).includes(q));$('#catalog-browse').innerHTML=`<p class="inline-note">Найдено: ${visible.length}. Показаны первые 100. Цена относится к указанной дате наблюдения.</p><div class="review-wrap"><table class="review-table"><thead><tr><th>Товар</th><th>Сеть и точка</th><th>Цена</th><th>Дата наблюдения</th></tr></thead><tbody>${visible.slice(0,100).map(p=>`<tr><td>${p.url?`<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.name)}</a>`:esc(p.name)}</td><td>${esc(stores.find(s=>s.id===p.store)?.name||p.store)}<small>${esc(p.locationName||'Точка не указана')}${p.aggregate?' · агрегат по сети':''}</small></td><td>${money(p.price)}</td><td>${esc(p.observedAt?new Date(p.observedAt).toLocaleDateString('ru-RU'):'Не указана')}</td></tr>`).join('')}</tbody></table></div>`;};$('#catalog-browse-search').oninput=draw;draw();}
  }
  function match(){
    if(!catalog)return;const b=api.basket(),s=api.store();
@@ -65,11 +67,13 @@ export function createCatalogUI(api) {
    }catch(e){$('#catalog-status').textContent=e.message;}};
  }
  async function beforeImport(){
+   if(externalRefresh){await refresh();return;}
    if(!local)return;
    let status;
    try{const res=await fetch('/api/feed/status',{cache:'no-store'});if(!res.ok)throw Error();status=await res.json();}
    catch{if(remote){invalidate();catalog=null;api.changed();throw Error('Локальный источник недоступен. Каталожные цены сброшены; запустите сервер и повторите.');}return;}
    remote=status.configured;if(remote)await refresh();else if(!catalog&&api.baskets().some(b=>b.rows.some(r=>r.catalogSource))){invalidate();api.changed();}
  }
- return {show,match,beforeImport,invalidate,hasCatalog:()=>!!catalog};
+ async function useExternal(result,refreshSource=null){const parsed=readCatalog(result.data,{example:result.example});if(local&&remote)await post('clear');catalog=parsed;remote=false;externalRefresh=refreshSource;fetchTime=result.fetchedAt;invalidate();api.changed();await show();}
+ return {show,match,beforeImport,invalidate,useExternal,hasCatalog:()=>!!catalog};
 }

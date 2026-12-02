@@ -1,6 +1,7 @@
 import {parseReceipt,mergeReceipts,recognizeReceipt} from './receipt.js';
-import {stores,money,number,round,uid,normalize,escapeHTML as esc,parseNumber,emptyBasket,demoBasket,calculate,parseBasketText,validStoredBasket,csvCell} from './core.js?v=1.2.0';
-import {createCatalogUI} from './catalog-ui.js?v=1.2.0';
+import {stores,money,number,round,uid,normalize,escapeHTML as esc,parseNumber,emptyBasket,demoBasket,calculate,parseBasketText,validStoredBasket,csvCell} from './core.js?v=1.3.0';
+import {createCatalogUI} from './catalog-ui.js?v=1.3.0';
+import {createOpenSourcesUI} from './open-sources-ui.js?v=1.3.0';
 const $=s=>document.querySelector(s);
 const icon=name=>`<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const KEY='korzina.v1';
@@ -135,6 +136,7 @@ function showHelp(){open('Что сравнивает «Корзина»',`<div 
 function showHistory(){const h=state.history;open('История сравнений',h.length?h.map(x=>`<div class="history-card"><div><strong>${esc(stores.find(s=>s.id===x.store)?.name||'Магазин')}</strong><p>${esc(time(x.date))} · ${esc(x.location)} · ${x.items} поз.</p></div><div><strong class="positive">${money(Math.abs(x.saving))}</strong><p>${x.saving>=0?'В пользу Т-Банка':'В пользу магазина'}</p></div></div>`).join('')+'<p class="inline-note">Сохраняются только проверенные сравнения. История доступна в этом браузере.</p>':'<div class="empty-state">'+icon('clock')+'История пока пуста.<br>После проверки корзины нажмите «Сохранить сравнение».</div>');}
 function exportCSV(){const b=basket();if(!b.rows.length){toast('Сначала добавьте товары.');return;}const c=calculate(b),rows=[['Режим',state.demo?'Демонстрационные данные':'Пользовательские данные'],['Магазин',store().name],['Адрес-метка',state.location],['Проверено',c.ready?'Да':'Нет'],['Время экспорта',new Date().toISOString()],[],['Товар','Упаковка','Количество','Цена за упаковку Т-Банк','Цена за упаковку магазин','Разница за количество'],...b.rows.map(r=>[r.name,r.size,r.qty,r.bank,r.direct,r.bank!==null&&r.direct!==null?round((r.bank-r.direct)*r.qty):'']),[],['Показатель','Т-Банк','Магазин'],['Товары',c.bank.goods,c.direct.goods],['Доставка',b.bank.delivery,b.direct.delivery],['Сборы',b.bank.service,b.direct.service],['Доп. скидка',c.bank.discount,c.direct.discount],['К оплате',c.bank.pay,c.direct.pay],['Кешбэк',c.bank.cashback,c.direct.cashback],['После кешбэка',c.bank.net,c.direct.net],['Выгода Т-Банка',c.ready?c.saving:'Нет проверенного расчёта']];const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`korzina-${state.active}-${new Date().toISOString().slice(0,10)}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 const catalogUI=createCatalogUI({open,close,basket,store,baskets:()=>Object.values(state.baskets),location:()=>state.location,setLocation:value=>{if(value!==state.location)for(const b of Object.values(state.baskets)){b.verified=false;if(b!==basket())for(const r of b.rows)if(r.catalogSource){r.direct=null;delete r.catalogSource;}}state.location=value;},demo:()=>state.demo,changed,toast});
+const openSourcesUI=createOpenSourcesUI({open,toast,back:catalogUI.show,onCatalog:catalogUI.useExternal});
 document.addEventListener('click',e=>{
   const storeButton=e.target.closest('[data-store]');if(storeButton){state.active=storeButton.dataset.store;search='';$('#search').value='';editing=false;persist();render();return;}
   const del=e.target.closest('[data-delete]');if(del){basket().rows=basket().rows.filter(r=>r.id!==del.dataset.delete);basket().verified=false;changed();return;}
@@ -144,6 +146,7 @@ document.addEventListener('click',e=>{
   else if(action==='start'){realMode();changed();showImport();}
   else if(action==='import')showImport();
   else if(action==='catalog')catalogUI.show();
+  else if(action==='open-sources')openSourcesUI.show();
   else if(action==='help')showHelp();
   else if(action==='fees')showFees();
   else if(action==='context')showContext();

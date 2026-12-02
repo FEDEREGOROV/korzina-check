@@ -8,6 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urljoin, parse_qs
 from samokat_client import SamokatClient, ConnectionError as SamokatError
 from provider_feed import ProviderFeed, FeedError
+from open_sources import OpenSources, SourceError, read_tracker
 import mimetypes
 import gzip
 import json
@@ -29,8 +30,10 @@ JOBS, LOCK = {}, threading.Lock()
 MAX_BYTES = 8 * 1024 * 1024
 SAMOKAT = SamokatClient()
 FEED = ProviderFeed()
+OPEN_SOURCES = OpenSources()
 STATIC_FILES = {'index.html','styles.css','app.js','core.js','receipt.js','catalog.js','catalog-ui.js','favicon.svg',
                 'tesseract.min.js','worker.min.js','rus.traineddata.gz','eng.traineddata.gz','shopoclick-example.json'}
+STATIC_FILES.update({'open-sources.json','open-sources-ui.js','collector-imports.js','open-prices.js'})
 STATIC_FILES.update(p.name for p in ROOT.glob('tesseract-core*') if p.suffix in ('.js','.wasm'))
 
 def now():
@@ -217,6 +220,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_request():
             self.send_json(403, {'error': 'Разрешён только локальный доступ.'}); return
         path = urlparse(self.path).path
+        if path == '/api/open-sources/status':
+            self.send_json(200, OPEN_SOURCES.list()); return
         if path == '/api/feed/status':
             self.send_json(200, FEED.status()); return
         if path == '/api/feed/data':
@@ -258,6 +263,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.local_request() or self.headers.get('X-Korzina-Local') != '1':
             self.send_json(403, {'error': 'Запрос должен исходить из локальной панели.'}); return
+        if self.path.startswith('/api/open-sources/'):
+            try:
+                if self.path == '/api/open-sources/check':
+                    self.send_json(200, OPEN_SOURCES.check_all())
+                elif self.path == '/api/open-sources/openprices':
+                    self.send_json(200, OPEN_SOURCES.load_prices())
+                elif self.path == '/api/open-sources/tracker-import':
+                    length = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < length <= 32 * 1024 * 1024:
+                        raise SourceError('Нужна база SQLite размером до 32 МБ.')
+                    self.send_json(200, read_tracker(self.rfile.read(length)))
+                else:
+                    self.send_json(404, {'error': 'Не найдено.'})
+            except SourceError as error:
+                self.send_json(502, {'error': str(error)})
+            except (TypeError, ValueError, KeyError):
+                self.send_json(502, {'error': 'Источник вернул неподдерживаемые данные.'})
+            return
         if self.path.startswith('/api/feed/'):
             try:
                 if self.path == '/api/feed/configure':

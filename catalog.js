@@ -20,6 +20,7 @@ export function readCatalog(data,{example=false}={}) {
       id:String(p.id),store:p.store,name:p.name.slice(0,500),price:p.price,packValue:p.pack_value,packUnit:String(p.pack_unit||''),
       basis:['pack','kg'].includes(p.price_basis)?p.price_basis:'unknown',available:p.available===true,
       observedAt:stamp(p.observed_at||data.collected_at),url:safeLink(p.url),ean:String(p.ean||''),
+      locationName:String(p.location_name||'').slice(0,250),aggregate:p.aggregate===true,
     }));
   } else if(Array.isArray(data.products)&&Array.isArray(data.prices)&&Array.isArray(data.stores)) {
     if(data.prices.length>200000||data.products.length>200000)throw Error('Каталог слишком большой.');

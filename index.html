@@ -6,9 +6,9 @@
   <meta name="description" content="Проверьте, перекрывает ли кешбэк Т-Банка разницу в ценах доставки. Сравнение корзин Самоката, Магнита, Перекрёстка и Пятёрочки по скриншотам.">
   <title>Корзина — проверь свою выгоду</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=1.2.0">
+  <link rel="stylesheet" href="./styles.css?v=1.3.0">
   <script defer src="./tesseract.min.js"></script>
-  <script type="module" src="./app.js?v=1.2.0"></script>
+  <script type="module" src="./app.js?v=1.3.0"></script>
 </head>
 <body>
 <svg class="svg-library" aria-hidden="true"><defs>
@@ -43,7 +43,7 @@
     <div class="eyebrow">ВАША КОРЗИНА. РЕАЛЬНАЯ ВЫГОДА.</div>
     <section class="intro"><div><h1>А кешбэк <span>окупается?</span></h1><p>Одна корзина — два способа заказать.<br>Проверьте, где продукты действительно дешевле.</p></div><button class="button primary" data-action="start"><svg class="icon"><use href="#i-upload"/></svg>Загрузить свою корзину</button></section>
     <div class="store-strip"><span class="store-strip-label">Сравниваем доставку из</span><div id="storeTabs" class="store-tabs" role="tablist" aria-label="Магазин"></div></div>
-    <div class="catalog-entry"><button class="button subtle small" data-action="catalog">Подключить цены поставщика</button><span>API / JSON · сначала загрузка каталога, затем проверка соответствий</span></div>
+    <div class="catalog-entry"><button class="button subtle small" data-action="open-sources">Открытые источники цен</button><button class="button subtle small" data-action="catalog">Подключить цены поставщика</button><span>API / JSON · даты и источник каждой цены</span></div>
     <div id="modeNotice" class="notice"></div>
     <section id="stats" class="stats" aria-label="Сравнение в цифрах"></section>
     <div class="dashboard">
