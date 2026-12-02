@@ -46,7 +46,8 @@ function amount(rows,channel,fees) {
   return {goods,discount,pay,base,cashback,net:round(pay-cashback),belowMinimum:discountedGoods<fees.minimum,invalidDiscount:fees.discount>goods};
 }
 export function calculate(basket) {
-  const validRows=basket.rows.every(row=>row.name.trim()&&row.qty>0&&Number.isFinite(row.qty)&&['bank','direct'].every(k=>Number.isFinite(row[k])&&row[k]>0));
+  const stale=basket.rows.filter(row=>row.catalogSource&&(!Number.isFinite(Date.parse(row.catalogSource.observedAt))||Date.now()-Date.parse(row.catalogSource.observedAt)>86400000||Date.now()-Date.parse(row.catalogSource.observedAt)<-300000)).length;
+  const validRows=basket.rows.every(row=>row.name.trim()&&row.qty>0&&Number.isFinite(row.qty)&&['bank','direct'].every(k=>Number.isFinite(row[k])&&row[k]>0)&&(!row.catalogSource||Number.isFinite(Date.parse(row.catalogSource.observedAt))&&Date.now()-Date.parse(row.catalogSource.observedAt)>=-300000&&Date.now()-Date.parse(row.catalogSource.observedAt)<=86400000));
   const bank=amount(basket.rows,'bank',basket.bank),direct=amount(basket.rows,'direct',basket.direct);
   const complete=basket.rows.length>0&&validRows;
   const ready=complete&&basket.verified&&basket.feesVerified&&!bank.belowMinimum&&!direct.belowMinimum&&!bank.invalidDiscount&&!direct.invalidDiscount;
@@ -54,7 +55,7 @@ export function calculate(basket) {
   const needed=round(Math.max(0,bank.pay-direct.net));
   const breakEven=needed===0?0:bank.base>0?needed/bank.base*100:Infinity;
   const capBlocks=basket.bank.exact===null&&basket.bank.cap!==null&&needed>basket.bank.cap;
-  return {bank,direct,complete,ready,saving,markup,markupPercent:direct.goods?markup/direct.goods*100:0,breakEven,capBlocks,missing:basket.rows.filter(row=>row.bank===null||row.direct===null).length};
+  return {bank,direct,complete,ready,saving,markup,markupPercent:direct.goods?markup/direct.goods*100:0,breakEven,capBlocks,stale,missing:basket.rows.filter(row=>row.bank===null||row.direct===null).length};
 }
 const skipLine=/^(?:корзина|доставка|сервисный|сборка|пакеты|итого|к оплате|оплатить|скидка|промокод|ваша выгода|кешбэк|кэшбэк|баллы|бонус|рекомендуем|добавить|удалить|заменить|оформить|продолжить|минимальный|самокат|перекр[её]сток|пят[её]рочка|магнит|т[\s-]*банк)(?:\b|\s|$)/i;
 export function parseBasketText(text) {

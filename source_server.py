@@ -7,6 +7,8 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urljoin, parse_qs
 from samokat_client import SamokatClient, ConnectionError as SamokatError
+from provider_feed import ProviderFeed, FeedError
+import mimetypes
 import gzip
 import json
 import re
@@ -26,6 +28,10 @@ SOURCES = [
 JOBS, LOCK = {}, threading.Lock()
 MAX_BYTES = 8 * 1024 * 1024
 SAMOKAT = SamokatClient()
+FEED = ProviderFeed()
+STATIC_FILES = {'index.html','styles.css','app.js','core.js','receipt.js','catalog.js','catalog-ui.js','favicon.svg',
+                'tesseract.min.js','worker.min.js','rus.traineddata.gz','eng.traineddata.gz','shopoclick-example.json'}
+STATIC_FILES.update(p.name for p in ROOT.glob('tesseract-core*') if p.suffix in ('.js','.wasm'))
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -211,6 +217,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_request():
             self.send_json(403, {'error': 'Разрешён только локальный доступ.'}); return
         path = urlparse(self.path).path
+        if path == '/api/feed/status':
+            self.send_json(200, FEED.status()); return
+        if path == '/api/feed/data':
+            with FEED.lock:
+                latest = FEED.latest
+            self.send_json(200 if latest else 404, latest or {'error': 'Каталог ещё не загружен.'}); return
         if path == '/api/samokat/status':
             self.send_json(200, SAMOKAT.status()); return
         if path == '/oauth/samokat/callback':
@@ -232,11 +244,12 @@ class Handler(BaseHTTPRequestHandler):
                 result = JOBS.get(path.rsplit('/', 1)[-1])
                 snapshot = json.loads(json.dumps(result)) if result else None
             self.send_json(200 if snapshot else 404, snapshot or {'error': 'Проверка не найдена.'}); return
-        if path not in ('/', '/diagnostics.html'):
+        filename = 'diagnostics.html' if path in ('/', '/diagnostics.html') else path.lstrip('/')
+        if filename != 'diagnostics.html' and filename not in STATIC_FILES:
             self.send_json(404, {'error': 'Не найдено.'}); return
-        body = (ROOT / 'diagnostics.html').read_bytes()
+        body = (ROOT / filename).read_bytes()
         self.send_response(200)
-        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Type', mimetypes.guess_type(filename)[0] or 'application/octet-stream')
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Content-Length', str(len(body)))
@@ -245,6 +258,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.local_request() or self.headers.get('X-Korzina-Local') != '1':
             self.send_json(403, {'error': 'Запрос должен исходить из локальной панели.'}); return
+        if self.path.startswith('/api/feed/'):
+            try:
+                if self.path == '/api/feed/configure':
+                    length = int(self.headers.get('Content-Length', '0'))
+                    if not 0 < length <= 16384:
+                        raise FeedError('Параметры подключения слишком большие или отсутствуют.')
+                    config = json.loads(self.rfile.read(length))
+                    self.send_json(200, FEED.configure(config.get('provider'), config.get('url'), config.get('token','')))
+                elif self.path == '/api/feed/refresh':
+                    self.send_json(200, FEED.refresh())
+                elif self.path == '/api/feed/clear':
+                    FEED.clear(); self.send_json(200, {'cleared': True})
+                else:
+                    self.send_json(404, {'error': 'Не найдено.'})
+            except (FeedError, ValueError, TypeError, AttributeError) as error:
+                message = str(error) if isinstance(error, FeedError) else 'Некорректные параметры подключения.'
+                self.send_json(400, {'error': message})
+            return
         if self.path == '/api/samokat/connect':
             try:
                 self.send_json(200, {'url': SAMOKAT.begin()})
