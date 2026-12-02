@@ -77,6 +77,24 @@ class RetailerTests(unittest.TestCase):
             self.assertEqual(catalogs.states['magnit']['state'], 'error')
             self.assertEqual(json.loads(path.read_text())['catalogs']['magnit']['fetchedAt'], old['fetchedAt'])
 
+    def test_api_failure_preserves_dated_browser_observations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'catalog.json'
+            old = {'data': {'products': [item()]}, 'fetchedAt': '2026-12-01T10:00:00Z',
+                   'collectionMethod': 'browser_observation', 'addressConfirmed': True,
+                   'testAddress': 'Москва, Тестовая, 1', 'message': 'Часть каталога; автообновления нет.'}
+            path.write_text(json.dumps({'stores': [], 'catalogs': {'pyaterochka': old}}))
+            def blocked(*args):
+                raise CatalogError('API вернул HTTP 403.')
+            catalogs = RetailerCatalogs(path, requester=blocked, pause=lambda _: None)
+            catalogs.refresh()
+            state = catalogs.states['pyaterochka']
+            self.assertTrue(state['dataAvailable'])
+            self.assertEqual(state['state'], 'browser_observed')
+            self.assertEqual(state['fetchedAt'], old['fetchedAt'])
+            self.assertIn('403', state['error'])
+            self.assertEqual(catalogs.result('pyaterochka'), old)
+
 
 if __name__ == '__main__':
     unittest.main()

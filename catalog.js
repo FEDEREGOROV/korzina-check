@@ -21,6 +21,7 @@ export function readCatalog(data,{example=false}={}) {
       basis:['pack','kg'].includes(p.price_basis)?p.price_basis:'unknown',available:p.available===true,
       observedAt:stamp(p.observed_at||data.collected_at),url:safeLink(p.url),ean:String(p.ean||''),
       locationName:String(p.location_name||'').slice(0,250),aggregate:p.aggregate===true,
+      priceCondition:p.price_condition==='unconfirmed'?'unconfirmed':null,priceNote:String(p.price_note||'').slice(0,500),
     }));
   } else if(Array.isArray(data.products)&&Array.isArray(data.prices)&&Array.isArray(data.stores)) {
     if(data.prices.length>200000||data.products.length>200000)throw Error('Каталог слишком большой.');
@@ -66,6 +67,7 @@ export function catalogMatchStatus(catalog,store,now=Date.now()) {
 }
 export function priceIssue(item,row,now=Date.now()) {
   if(!item||item.conflict)return 'Цена неоднозначна.';
+  if(item.priceCondition==='unconfirmed')return item.priceNote||'Условия акции требуют проверки. Цена не включена в итог.';
   if(item.available!==true)return 'Наличие не подтверждено.';
   const age=now-Date.parse(item.observedAt);
   if(!Number.isFinite(age)||age< -300000||age>24*3600000)return 'Цена старше 24 часов или время получения некорректно.';

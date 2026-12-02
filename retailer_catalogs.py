@@ -186,6 +186,18 @@ class RetailerCatalogs:
                         self.states[entry['id']] = entry
             except (OSError, ValueError, TypeError):
                 pass
+        # A browser observation is a dated snapshot, not an API session. Keep it
+        # available after a failed API probe without changing its observation date.
+        if path is None:
+            try:
+                published = json.loads((ROOT / 'retailer-catalogs-snapshot.json').read_text())
+                for store, result in published.get('catalogs', {}).items():
+                    old = self.results.get(store, {})
+                    if result.get('collectionMethod') == 'browser_observation' and result.get('fetchedAt', '') > old.get('fetchedAt', ''):
+                        self.results[store] = result
+                        self.states[store] = next(s for s in published['stores'] if s['id'] == store)
+            except (OSError, ValueError, TypeError, StopIteration):
+                pass
 
     def status(self):
         with self.lock:
@@ -215,7 +227,14 @@ class RetailerCatalogs:
                 future_magnit = pool.submit(collect_magnit, update, self.requester, self.pause)
                 for store, future in futures.items():
                     with self.lock:
-                        self.states[store] = future.result()
+                        checked = future.result()
+                        previous = self.results.get(store)
+                        if previous and previous.get('collectionMethod') == 'browser_observation':
+                            checked.update(state='browser_observed', dataAvailable=True,
+                                count=len(previous['data']['products']), fetchedAt=previous['fetchedAt'],
+                                addressConfirmed=previous['addressConfirmed'], storeAddress=previous['testAddress'],
+                                error=checked['message'], message=previous['message'])
+                        self.states[store] = checked
                 with self.lock:
                     self.states['samokat'] = {'id': 'samokat', 'name': NAMES['samokat'], 'state': 'authorization_required',
                         'count': 0, 'dataAvailable': False, 'addressConfirmed': False,

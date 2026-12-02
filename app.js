@@ -1,9 +1,9 @@
 import {parseReceipt,mergeReceipts,recognizeReceipt} from './receipt.js';
-import {stores,money,number,round,uid,normalize,escapeHTML as esc,parseNumber,emptyBasket,demoBasket,calculate,nextImportChannel,parseBasketText,validStoredBasket,csvCell} from './core.js?v=1.5.1';
-import {createCatalogUI} from './catalog-ui.js?v=1.5.1';
-import {createOpenSourcesUI} from './open-sources-ui.js?v=1.5.1';
-import {createRetailerCatalogsUI} from './retailer-catalogs-ui.js?v=1.4.0';
-import {createMultiStoreUI} from './multi-store-ui.js?v=1.5.1';
+import {stores,money,number,round,uid,normalize,escapeHTML as esc,parseNumber,emptyBasket,demoBasket,calculate,nextImportChannel,parseBasketText,validStoredBasket,csvCell} from './core.js?v=1.5.2';
+import {createCatalogUI} from './catalog-ui.js?v=1.5.2';
+import {createOpenSourcesUI} from './open-sources-ui.js?v=1.5.2';
+import {createRetailerCatalogsUI} from './retailer-catalogs-ui.js?v=1.5.2';
+import {createMultiStoreUI} from './multi-store-ui.js?v=1.5.2';
 const $=s=>document.querySelector(s);
 const icon=name=>`<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const KEY='korzina.v1';

@@ -1,9 +1,14 @@
 import {stores,round} from './core.js';
-import {readCatalog,priceIssue,catalogIssue} from './catalog.js';
+import {readCatalog,priceIssue,catalogIssue} from './catalog.js?v=1.5.2';
 
 const clean=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/([сc])(?=\d)/g,'с')
  .replace(/(\d)\s*r(?=\s|$|[.,;)])/g,'$1г').replace(/\bco(?=\s+[а-я])/g,'со');
 export function packaging(row){
+ const explicitValue=Number(row.packValue),explicitUnit=row.packUnit;
+ if(Number.isFinite(explicitValue)&&explicitValue>0){
+  const units={g:['g',1],'г':['g',1],kg:['g',1000],'кг':['g',1000],ml:['ml',1],'мл':['ml',1],l:['ml',1000],'л':['ml',1000],pcs:['pcs',1],'шт':['pcs',1]};
+  const u=units[explicitUnit];if(u)return [u[0],explicitValue*u[1]];
+ }
  const text=clean(row.size||row.name).replace(/(\d)\s*[rг](?=\s|$)/g,'$1г');
  const m=text.match(/(?:(\d+)\s*[xх×]\s*)?(\d+(?:[.,]\d+)?)\s*(кг|kg|мл|ml|шт|pcs|г|g|л|l)(?=\s|[.,;)]|$)/i);
  if(!m)return null;
@@ -61,6 +66,8 @@ function compareParsed(row,result,catalog,selection,now){
   return {state:issue?'invalid':channelIssue?'reference':'matched',item,method,
    message:issue||channelIssue||'Товар и фасовка совпали.',lineTotal:round(item.price*row.qty),candidates:[]};
  }
+ const differentPacks=catalog.items.filter(p=>basisFits(row,p)&&row.unit!=='кг'&&packaging(row)&&packaging(p)&&!samePack(row,p)&&tokens(row).join(' ')===tokens(p).join(' '));
+ if(differentPacks.length)return {state:'different_pack',item:null,candidates:differentPacks.slice(0,5)};
  const candidates=catalog.items.map(p=>({item:p,score:similarity(row,p)})).filter(x=>x.score>=.3)
   .sort((a,b)=>b.score-a.score).slice(0,5).map(x=>x.item);
  return {state:candidates.length?'candidates':'not_found',item:null,candidates};

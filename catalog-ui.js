@@ -1,4 +1,4 @@
-import {readCatalog,catalogIssue,catalogMatchStatus,priceIssue,exactCandidates,applyCatalogPrices,safeLink} from './catalog.js?v=1.3.1';
+import {readCatalog,catalogIssue,catalogMatchStatus,priceIssue,exactCandidates,applyCatalogPrices,safeLink} from './catalog.js?v=1.5.2';
 import {escapeHTML as esc,money,stores,normalize} from './core.js?v=1.3.1';
 const $=s=>document.querySelector(s);
 const local=location.origin==='http://127.0.0.1:4318';

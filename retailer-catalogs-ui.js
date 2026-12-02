@@ -1,6 +1,6 @@
 import {escapeHTML as esc,money} from './core.js?v=1.4.0';
 const local=location.origin==='http://127.0.0.1:4318', $=s=>document.querySelector(s);
-const labels={not_loaded:'Не загружен',loading:'Идёт загрузка',reference_loaded:'Каталог точки загружен',blocked:'API заблокировал запрос',needs_session:'Нужна сессия магазина',authorization_required:'Требуется вход',error:'Обновление не удалось'};
+const labels={browser_observed:'Проверенные карточки доставки',not_loaded:'Не загружен',loading:'Идёт загрузка',reference_loaded:'Каталог точки загружен',blocked:'API заблокировал запрос',needs_session:'Нужна сессия магазина',authorization_required:'Требуется вход',error:'Обновление не удалось'};
 export function createRetailerCatalogsUI(api){
  let status=null, snapshot=null, selected='magnit', page=0, query='', busy=false;const cache=new Map();
  async function get(path){const r=await fetch(path,{cache:'no-store'});const body=await r.json();if(!r.ok)throw Error(body.error||'Каталоги недоступны.');return body;}

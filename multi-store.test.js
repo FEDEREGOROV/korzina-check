@@ -50,3 +50,19 @@ test('an address-ready provider example cannot produce a real four-store total',
  assert.equal(r.totals.magnit.complete,false);assert.equal(r.totals.magnit.goods,null);
  assert.equal(r.rows[0].stores.magnit.state,'reference');
 });
+test('explicit retailer pack fields match packaging omitted from the title',()=>{
+ const egg={...row,name:'Яйцо куриное Окское столовое СО 10 шт.',qty:1};
+ const result=source('pyaterochka',[{name:'Яйцо куриное Окское столовое СО',pack_value:10,pack_unit:'шт'}]);
+ assert.equal(compareStore(egg,result,null,now).state,'matched');
+ result.data.products[0].pack_value=6;
+ const otherPack=compareStore(egg,result,null,now);
+ assert.equal(otherPack.state,'different_pack');assert.equal(otherPack.item,null);
+ assert.equal(compareAllStores([egg],{pyaterochka:result},{},now).totals.pyaterochka.goods,null);
+});
+test('uncertain quantity promotion remains visible without producing a basket total',()=>{
+ const result=source('pyaterochka',[{price_condition:'unconfirmed',price_note:'От 2 шт: проверьте условия.'}]);
+ const compared=compareAllStores([row],{pyaterochka:result},{},now);
+ assert.equal(compared.rows[0].stores.pyaterochka.state,'invalid');
+ assert.equal(compared.rows[0].stores.pyaterochka.item.price,100);
+ assert.equal(compared.totals.pyaterochka.goods,null);
+});
