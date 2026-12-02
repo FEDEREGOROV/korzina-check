@@ -37,6 +37,7 @@ STATIC_FILES = {'index.html','styles.css','app.js','core.js','receipt.js','catal
                 'tesseract.min.js','worker.min.js','rus.traineddata.gz','eng.traineddata.gz','shopoclick-example.json'}
 STATIC_FILES.update({'open-sources.json','open-sources-ui.js','collector-imports.js','open-prices.js'})
 STATIC_FILES.update({'retailer-catalogs-ui.js','retailer-catalogs-snapshot.json'})
+STATIC_FILES.update({'multi-store.js','multi-store-ui.js'})
 STATIC_FILES.update(p.name for p in ROOT.glob('tesseract-core*') if p.suffix in ('.js','.wasm'))
 
 def now():

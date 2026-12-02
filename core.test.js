@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {calculate,demoBasket,emptyBasket,parseBasketText,parseNumber,validStoredBasket,csvCell} from './core.js';
+import {calculate,nextImportChannel,demoBasket,emptyBasket,parseBasketText,parseNumber,validStoredBasket,csvCell} from './core.js';
+test('one screenshot fills one side and directs the next import to the missing channel',()=>{
+  const b=emptyBasket();assert.equal(nextImportChannel(b),'bank');
+  b.rows=[{id:'one',name:'Молоко 900 мл',qty:1,bank:129,direct:null,eligible:true}];
+  const c=calculate(b);assert.deepEqual(c.coverage,{total:1,bank:1,direct:0,matched:0});
+  assert.equal(c.ready,false);assert.equal(nextImportChannel(b),'direct');
+  b.rows[0].direct=119;assert.equal(calculate(b).coverage.matched,1);
+  b.verified=true;b.feesVerified=true;assert.equal(calculate(b).ready,true);
+});
 test('whole basket accounts for prices, service, delivery and future cashback',()=>{
   const c=calculate(demoBasket());assert.equal(c.bank.goods,864);assert.equal(c.direct.goods,784);assert.equal(c.bank.pay,893);assert.equal(c.direct.pay,833);assert.equal(c.bank.cashback,86.4);assert.equal(c.bank.net,806.6);assert.equal(c.saving,26.4);assert.equal(c.ready,true);
 });

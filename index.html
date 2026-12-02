@@ -6,9 +6,9 @@
   <meta name="description" content="Проверьте, перекрывает ли кешбэк Т-Банка разницу в ценах доставки. Сравнение корзин Самоката, Магнита, Перекрёстка и Пятёрочки по скриншотам.">
   <title>Корзина — проверь свою выгоду</title>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=1.4.0">
+  <link rel="stylesheet" href="./styles.css?v=1.5.0">
   <script defer src="./tesseract.min.js"></script>
-  <script type="module" src="./app.js?v=1.4.0"></script>
+  <script type="module" src="./app.js?v=1.5.0"></script>
 </head>
 <body>
 <svg class="svg-library" aria-hidden="true"><defs>
@@ -41,11 +41,13 @@
   </header>
   <main id="compare">
     <div class="eyebrow">ВАША КОРЗИНА. РЕАЛЬНАЯ ВЫГОДА.</div>
-    <section class="intro"><div><h1>А кешбэк <span>окупается?</span></h1><p>Одна корзина — два способа заказать.<br>Проверьте, где продукты действительно дешевле.</p></div><button class="button primary" data-action="start"><svg class="icon"><use href="#i-upload"/></svg>Загрузить свою корзину</button></section>
-    <div class="store-strip"><span class="store-strip-label">Сравниваем доставку из</span><div id="storeTabs" class="store-tabs" role="tablist" aria-label="Магазин"></div></div>
+    <section class="intro"><div><h1>А кешбэк <span>окупается?</span></h1><p>Загрузите одну корзину Т-Банка.<br>Сравните товары сразу в четырёх магазинах.</p></div><button class="button primary" data-action="start"><svg class="icon"><use href="#i-upload"/></svg>Загрузить свою корзину</button></section>
+    <div class="store-strip"><span class="store-strip-label">Корзина Т-Банка из</span><div id="storeTabs" class="store-tabs" role="tablist" aria-label="Магазин"></div></div>
     <div class="catalog-entry"><button class="button primary small" data-action="retailer-catalogs">Каталоги магазинов</button><button class="button subtle small" data-action="open-sources">Открытые источники цен</button><button class="button subtle small" data-action="catalog">Подключить цены поставщика</button><span>API / JSON · даты и источник каждой цены</span></div>
     <div id="modeNotice" class="notice"></div>
     <div id="priceCoverage" role="status"></div>
+    <div id="multiStoreComparison" hidden></div>
+    <details id="singleStoreDetails" class="single-store-details" open><summary>Сравнение с приложением выбранного магазина и кешбэк</summary>
     <section id="stats" class="stats" aria-label="Сравнение в цифрах"></section>
     <div class="dashboard">
       <section class="basket-panel panel">
@@ -57,6 +59,7 @@
       </section>
       <aside class="summary-column"><section class="result-card" id="resultCard" aria-live="polite"></section><section class="panel calculation"><div class="panel-heading"><h2>Как считаем</h2><button class="icon-button" data-action="fees" aria-label="Настроить доставку и кешбэк"><svg class="icon"><use href="#i-sliders"/></svg></button></div><div id="calculationRows"></div><button class="button full subtle" data-action="fees">Доставка, скидки и кешбэк</button></section></aside>
     </div>
+    </details>
     <section class="how-strip"><div class="how-intro"><span class="little-bag"><svg class="icon"><use href="#i-bag"/></svg></span><div><h3>От скриншота до ответа</h3><p>Без подключения банковского аккаунта</p></div></div><div class="how-step"><span class="step-dot">1</span><p>Загрузите корзину<br><strong>из Т-Банка</strong></p></div><div class="how-step"><span class="step-dot">2</span><p>Подгрузите каталог<br><strong>или скриншот магазина</strong></p></div><div class="how-step"><span class="step-dot">3</span><p>Проверьте распознавание<br><strong>и узнайте выгоду</strong></p></div></section>
     <section class="sources-line"><svg class="icon"><use href="#i-info"/></svg><p>Сравниваем именно доставку, а не цены на полке. Автозагрузка цен из аккаунтов пока не подключена. <button class="text-button" data-action="help">О данных и расчёте</button></p></section>
   </main>

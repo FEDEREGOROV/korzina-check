@@ -1,1 +1,1 @@
-{"name":"korzina-check","version":"1.4.0","private":true,"type":"module","scripts":{"test":"node --test core.test.js receipt.test.js catalog.test.js open-sources.test.js","start":"python3 -m http.server 4317 --bind 127.0.0.1","sources":"python3 source_server.py"}}
+{"name":"korzina-check","version":"1.5.0","private":true,"type":"module","scripts":{"test":"node --test core.test.js receipt.test.js catalog.test.js open-sources.test.js multi-store.test.js","start":"python3 -m http.server 4317 --bind 127.0.0.1","sources":"python3 source_server.py"}}
