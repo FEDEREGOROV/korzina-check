@@ -44,3 +44,9 @@ test('stale, unavailable or ambiguous prices cannot become a full comparison',()
   const r=compareAllStores([row],{magnit:source('magnit',products)},{},now);assert.equal(r.totals.magnit.complete,false);assert.equal(r.totals.magnit.goods,null);
  }
 });
+test('an address-ready provider example cannot produce a real four-store total',()=>{
+ const example={...source('magnit',[{}]),example:true};
+ const r=compareAllStores([row],{magnit:example},{},now);
+ assert.equal(r.totals.magnit.complete,false);assert.equal(r.totals.magnit.goods,null);
+ assert.equal(r.rows[0].stores.magnit.state,'reference');
+});

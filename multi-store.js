@@ -44,7 +44,7 @@ function similarity(row,item){
 export function catalogKey(result){return [result?.data?.provider,result?.storeCode,result?.storeAddress,result?.data?.delivery_address].join('|');}
 export function compareStore(row,result,selection=null,now=Date.now()){
  if(!result)return {state:'no_catalog',item:null,candidates:[]};
- let catalog;try{catalog=readCatalog(result.data);}catch{return {state:'no_catalog',item:null,candidates:[]};}
+ let catalog;try{catalog=readCatalog(result.data,{example:result.example===true});}catch{return {state:'no_catalog',item:null,candidates:[]};}
  return compareParsed(row,result,catalog,selection,now);
 }
 function compareParsed(row,result,catalog,selection,now){
@@ -68,7 +68,7 @@ function compareParsed(row,result,catalog,selection,now){
 export function compareAllStores(rows,results,selections={},now=Date.now()){
  const prepared={};
  for(const [id,result] of Object.entries(results||{})){
-  try{const parsed=readCatalog(result.data);prepared[id]={result,catalog:{...parsed,items:parsed.items.filter(p=>p.store===id)}};}catch{}
+  try{const parsed=readCatalog(result.data,{example:result.example===true});prepared[id]={result,catalog:{...parsed,items:parsed.items.filter(p=>p.store===id)}};}catch{}
  }
  const compared=rows.map(row=>({row,stores:Object.fromEntries(stores.map(s=>{
   const source=prepared[s.id];return [s.id,source?compareParsed(row,source.result,source.catalog,selections[row.id]?.[s.id],now):{state:'no_catalog',item:null,candidates:[]}];

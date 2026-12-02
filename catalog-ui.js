@@ -77,7 +77,7 @@ export function createCatalogUI(api) {
    remote=status.configured;if(remote)await refresh();else if(!catalog&&api.baskets().some(b=>b.rows.some(r=>r.catalogSource))){invalidate();api.changed();}
  }
  async function useExternal(result,refreshSource=null){const parsed=readCatalog(result.data,{example:result.example});if(local&&remote)await post('clear');catalog=parsed;remote=false;externalRefresh=refreshSource;fetchTime=result.fetchedAt;invalidate();api.changed();await show();}
- function source(){return catalog?{fetchedAt:fetchTime,data:{format:'korzina.catalog.v1',provider:catalog.provider,currency:'RUB',city:catalog.city,
+ function source(){return catalog?{fetchedAt:fetchTime,example:catalog.example,data:{format:'korzina.catalog.v1',provider:catalog.provider,currency:'RUB',city:catalog.city,
    channel:catalog.channel,delivery_address:catalog.address,complete:catalog.complete,
    attribution:catalog.attribution,attribution_url:catalog.attributionURL,products:catalog.items.map(p=>({id:p.id,store:p.store,name:p.name,
      price:p.price,price_basis:p.basis,available:p.available,pack_value:p.packValue,pack_unit:p.packUnit,observed_at:p.observedAt,url:p.url,location_name:p.locationName}))}}:null;}

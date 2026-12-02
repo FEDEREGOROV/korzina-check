@@ -1,5 +1,5 @@
-import {stores,money,number,escapeHTML as esc} from './core.js?v=1.5.0';
-import {compareAllStores,catalogKey} from './multi-store.js?v=1.5.0';
+import {stores,money,number,escapeHTML as esc} from './core.js?v=1.5.1';
+import {compareAllStores,catalogKey} from './multi-store.js?v=1.5.1';
 import {safeLink} from './catalog.js';
 const local=location.origin==='http://127.0.0.1:4318', $=s=>document.querySelector(s);
 export function createMultiStoreUI(api){
