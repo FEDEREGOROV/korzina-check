@@ -52,6 +52,18 @@ export function catalogIssue(catalog,targetAddress,now=Date.now()) {
   if(!catalog.address||norm(catalog.address)!==norm(targetAddress))return 'Укажите точный адрес из выгрузки: улицу и дом. Метки метро недостаточно.';
   return null;
 }
+export function catalogMatchStatus(catalog,store,now=Date.now()) {
+  if(!catalog)return {allowed:false,code:'no_catalog',count:0,message:'Источник цен не подключён.'};
+  const items=catalog.items.filter(p=>p.store===store),count=items.length;
+  if(!count)return {allowed:false,code:'no_store_prices',count,message:'В загруженном источнике нет ни одной цены выбранного магазина.'};
+  if(catalog.example)return {allowed:false,code:'example',count,message:'Это пример выгрузки. Его цены не используются для сравнения корзины.'};
+  if(catalog.channel!=='retailer_delivery')return {allowed:false,code:'reference_only',count,message:'Это справочные наблюдения. Источник не подтверждает цены собственной доставки выбранного магазина.'};
+  if(!/москва/i.test(catalog.city))return {allowed:false,code:'wrong_city',count,message:'Эта выгрузка для другого города. Нужен каталог доставки по Москве.'};
+  if(!catalog.address)return {allowed:false,code:'missing_address',count,message:'Источник не передал адрес доставки. Ввод адреса здесь не загрузит отсутствующие данные магазина.'};
+  const fresh=items.some(p=>p.available===true&&!p.conflict&&['pack','kg'].includes(p.basis)&&Number.isFinite(Date.parse(p.observedAt))&&now-Date.parse(p.observedAt)>=-300000&&now-Date.parse(p.observedAt)<=86400000);
+  if(!fresh)return {allowed:false,code:'no_fresh_prices',count,message:'Нет доступных цен с подтверждённой единицей и датой не старше 24 часов. Обновите адресный каталог.'};
+  return {allowed:true,code:'ready',count,message:'Есть подходящие цены для сопоставления.'};
+}
 export function priceIssue(item,row,now=Date.now()) {
   if(!item||item.conflict)return 'Цена неоднозначна.';
   if(item.available!==true)return 'Наличие не подтверждено.';

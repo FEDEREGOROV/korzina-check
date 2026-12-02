@@ -1,7 +1,7 @@
 import {parseReceipt,mergeReceipts,recognizeReceipt} from './receipt.js';
-import {stores,money,number,round,uid,normalize,escapeHTML as esc,parseNumber,emptyBasket,demoBasket,calculate,parseBasketText,validStoredBasket,csvCell} from './core.js?v=1.3.0';
-import {createCatalogUI} from './catalog-ui.js?v=1.3.0';
-import {createOpenSourcesUI} from './open-sources-ui.js?v=1.3.0';
+import {stores,money,number,round,uid,normalize,escapeHTML as esc,parseNumber,emptyBasket,demoBasket,calculate,parseBasketText,validStoredBasket,csvCell} from './core.js?v=1.3.1';
+import {createCatalogUI} from './catalog-ui.js?v=1.3.1';
+import {createOpenSourcesUI} from './open-sources-ui.js?v=1.3.1';
 const $=s=>document.querySelector(s);
 const icon=name=>`<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const KEY='korzina.v1';
@@ -23,6 +23,8 @@ function render(){
   $('#locationLabel').textContent=state.location;
   $('#storeTabs').innerHTML=stores.map(x=>`<button role="tab" class="store-tab" aria-selected="${x.id===state.active}" data-store="${x.id}"><span class="store-logo ${x.id}">${x.logo}</span>${x.name}</button>`).join('');
   $('#modeNotice').innerHTML=state.demo?'<span class="pill">Пример сравнения</span><span>Цены ниже — демонстрационные, не текущие цены магазинов.</span><button class="text-button" data-action="start">Перейти к своей корзине</button>':`<span class="pill">По вашим данным</span><span>${b.updatedAt?'Последнее изменение: '+esc(time(b.updatedAt)):'Загрузите скриншот корзины.'}</span><button class="text-button" data-action="catalog">${catalogUI.hasCatalog()?'Проверить каталог и цены':'Подключить цены поставщика'}</button>`;
+  const coverage=catalogUI.matchingStatus();
+  $('#priceCoverage').innerHTML=!state.demo&&b.rows.some(r=>r.direct===null)&&coverage.provider&&!coverage.allowed?`<div class="catalog-unavailable"><strong>${esc(s.name)}: подходящие цены магазина не загружены</strong><p>${esc(coverage.message)} ${esc(coverage.provider)} · записей этой сети: ${coverage.count}.</p><div class="catalog-actions"><button class="button subtle small" data-action="open-sources">Выбрать источник</button><button class="button subtle small" data-action="direct-import">Добавить скриншот магазина</button></div></div>`:'';
   const preview=c.complete;
   $('#stats').innerHTML=stat('Разница в ценах товаров',preview?`${c.markup>0?'+':''}${number(c.markup)}<span class="stat-unit">₽</span>`:'—','peach','≋')+stat('Кешбэк в Т-Банке',preview?`${number(c.bank.cashback)}<span class="stat-unit">₽</span>`:'—','yellow','%')+stat('Ваша выгода',c.ready?`${number(Math.abs(c.saving))}<span class="stat-unit">₽</span>`:'—','',icon('bag'));
   $('#itemCount').textContent=b.rows.length;
@@ -81,8 +83,7 @@ async function recognizeFiles(files){
   if(files.some(f=>!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>12*1024*1024)){toast('Подойдут PNG, JPG, WebP размером до 12 МБ.');return;}
   ocrBusy=true;document.querySelectorAll('#modal button,#modal select,#modal input,#modal textarea').forEach(el=>el.disabled=true);let result='';const receipts=[];
   try{
-    progress('Обновляем подключённый каталог…',.01);
-    await catalogUI.beforeImport();
+    if(importChannel==='bank'){progress('Обновляем подключённый каталог…',.01);await catalogUI.beforeImport();}
     if(!window.Tesseract)throw new Error('Не загрузился модуль распознавания. Обновите страницу или используйте вставку текста.');
     progress('Подготавливаем распознавание. При первом запуске это может занять минуту…',.04);
     if(!ocrWorker)ocrWorker=await Tesseract.createWorker('rus+eng',1,{workerPath:new URL('./worker.min.js',import.meta.url).href,corePath:new URL('./',import.meta.url).href,langPath:new URL('./',import.meta.url).href.replace(/\/$/,''),logger:m=>{if(m.status==='recognizing text')progress('Распознаём товары и цены…',m.progress);}});
@@ -122,7 +123,7 @@ function applyImport(){
     if(target){target[importChannel]=row.price;if(importChannel==='direct')delete target.catalogSource;}
     else b.rows.push({id:uid(),name:row.name.trim(),size:'',qty:row.qty,bank:null,direct:null,eligible:true,unit:row.unit||'шт',[importChannel]:row.price});
   }
-  b.sources[importChannel]=importTime;b.verified=false;b.feesVerified=false;changed();close();toast('Товары добавлены. Проверьте условия и цены магазина.');if(importChannel==='bank'&&catalogUI.hasCatalog())catalogUI.match();
+  b.sources[importChannel]=importTime;b.verified=false;b.feesVerified=false;changed();close();toast(importChannel==='bank'&&catalogUI.hasCatalog()&&!catalogUI.canMatch()?'Корзина добавлена. В выбранном источнике нет подходящих цен магазина.':'Товары добавлены. Проверьте условия и цены магазина.');if(importChannel==='bank'&&catalogUI.canMatch())catalogUI.match();
 }
 function showFees(){
   const b=basket();
@@ -145,6 +146,7 @@ document.addEventListener('click',e=>{
   if(action==='close')close();
   else if(action==='start'){realMode();changed();showImport();}
   else if(action==='import')showImport();
+  else if(action==='direct-import')showImport('direct');
   else if(action==='catalog')catalogUI.show();
   else if(action==='open-sources')openSourcesUI.show();
   else if(action==='help')showHelp();
@@ -154,7 +156,7 @@ document.addEventListener('click',e=>{
   else if(action==='export')exportCSV();
   else if(action==='edit'){editing=!editing;renderRows();}
   else if(action==='add'){realMode();basket().rows.push({id:uid(),name:'Новый товар',size:'',qty:1,bank:null,direct:null,eligible:true});basket().verified=false;editing=true;changed();}
-  else if(action==='parse-text'){readImportOptions();const text=$('#pasteText').value;catalogUI.beforeImport().then(()=>{importRaw=text;review(parseBasketText(importRaw).rows);}).catch(e=>toast(e.message));}
+  else if(action==='parse-text'){readImportOptions();const text=$('#pasteText').value;(importChannel==='bank'?catalogUI.beforeImport():Promise.resolve()).then(()=>{importRaw=text;review(parseBasketText(importRaw).rows);}).catch(e=>toast(e.message));}
   else if(action==='reparse'){importRaw=$('#rawText').value;review(parseBasketText(importRaw).rows);}
   else if(action==='draft-add'){importDraft.push({id:uid(),name:'',price:null,qty:1,target:'new'});renderReview();}
   else if(action==='apply-import'){if(receiptInfo?.cancelled&&!$('#cancelledConfirm')?.checked){toast('Подтвердите, что анализируете отменённый заказ.');return;}applyImport();}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {readCatalog,catalogIssue,priceIssue,applyCatalogPrices,safeLink} from './catalog.js';
+import {readCatalog,catalogIssue,catalogMatchStatus,priceIssue,applyCatalogPrices,safeLink} from './catalog.js';
 import {calculate,demoBasket} from './core.js';
 const now=Date.parse('2026-12-02T10:00:00Z');
 const address='Москва, Нагатинская улица, 1'; // Synthetic test context, not a user-selected address.
@@ -35,3 +35,14 @@ test('a same-id price conflict is not silently selected',()=>{const c=readCatalo
 test('another store cannot supply the selected price',()=>{assert.throws(()=>applyCatalogPrices([row],{r:'a'},readCatalog(feed()),'magnit',address,now));});
 test('untrusted URLs cannot become script links',()=>{assert.equal(safeLink('javascript:alert(1)'),null);assert.equal(safeLink('https://user:secret@example.com'),null);});
 test('expired catalog provenance cannot produce a ready comparison after reload',()=>{const b=demoBasket();b.rows[0].catalogSource={observedAt:'2020-01-01'};assert.equal(calculate(b).ready,false);});
+test('a reference catalog for Perekrestok cannot open matching for Pyaterochka',()=>{
+ const c=readCatalog(feed({channel:'retail_observation',products:[{...product,store:'perekrestok'}]}));
+ assert.deepEqual(catalogMatchStatus(c,'pyaterochka',now),{allowed:false,code:'no_store_prices',count:0,message:'В загруженном источнике нет ни одной цены выбранного магазина.'});
+ assert.equal(catalogMatchStatus(c,'perekrestok',now).code,'reference_only');
+});
+test('matching needs a current address catalog, not just a nonempty file',()=>{
+ assert.equal(catalogMatchStatus(readCatalog(feed()),'pyaterochka',now).allowed,true);
+ assert.equal(catalogMatchStatus(readCatalog(feed({delivery_address:''})),'pyaterochka',now).code,'missing_address');
+ assert.equal(catalogMatchStatus(readCatalog(feed({collected_at:'2020-01-01'})),'pyaterochka',now).code,'no_fresh_prices');
+ assert.equal(catalogMatchStatus(readCatalog(feed(),{example:true}),'pyaterochka',now).allowed,false);
+});
